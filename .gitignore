@@ -39,3 +39,20 @@ Thumbs.db
 # Python 缓存
 *.pyc
 __pycache__/
+
+# Windows 3DGS generated files
+.venv/
+__pycache__/
+output/
+output_opt/
+*.pt
+*.pth
+*.ply
+*.bak
+*.backup
+
+# Keep original Windows scripts outside the GitHub project folder
+/train_3dgs.py
+/train_3dgs_opt.py
+/export_ply_opt.py
+/train_3dgs_v1_backup.py
