@@ -23,3 +23,19 @@ tmp/
 # 系统文件
 .DS_Store
 Thumbs.db
+
+# 模型、数据和实验产物
+*.pt
+*.bin
+*.db
+*.backup
+*.bak
+*.log
+
+# 敏感文件
+密钥.txt
+.env
+
+# Python 缓存
+*.pyc
+__pycache__/
