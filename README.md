@@ -1,225 +1,322 @@
-﻿# 基于手机多模态传感器的室内三维重建系统
+﻿# 多模态室内三维重建系统
+## 基于 COLMAP 与 3D Gaussian Splatting 的室内场景重建
 
 ## 1. 项目简介
 
-本项目使用手机采集的单目视频和 IMU 数据，探索从数据预处理、ORB-SLAM3 视觉定位、COLMAP 数据转换到 3D Gaussian Splatting（3DGS）场景重建的完整技术流程。
+本项目设计并实现了一套面向室内场景的三维重建系统。系统以普通视频为主要输入，结合相机标定参数，利用 COLMAP 完成相机位姿估计、稀疏重建和稠密重建，再通过 3D Gaussian Splatting（3DGS）训练生成具有真实感的三维场景表示，最终导出标准 PLY 模型文件。
 
-项目主要包含两个部分：
+项目采用模块化设计，将视频预处理、相机位姿估计、稠密点云重建、Gaussian Splatting 训练和模型导出整合为自动化处理流程。用户只需将待重建视频放入指定目录，运行启动脚本，即可自动执行完整重建任务。
 
-- **视觉 SLAM 与数据处理（Ubuntu）**：视频抽帧、IMU 数据整理、ORB-SLAM3 运行、轨迹导出及 COLMAP 格式转换。
-- **三维高斯重建（Windows）**：基于 COLMAP 稀疏重建结果训练 3DGS，导出 PLY 模型并保存渲染预览。
+**项目主要特点：**
+- 视频驱动：以普通 RGB 视频作为场景重建输入。
+- 相机标定：支持通过相机配置文件提供内参和图像尺寸。
+- 稀疏与稠密重建：基于 COLMAP 获取相机位姿和场景几何信息。
+- Gaussian Splatting：利用 3DGS 实现高质量场景表示与渲染。
+- 自动化处理：通过 Windows 批处理脚本串联完整处理流程。
+- 标准化输出：生成可供三维可视化工具加载的 PLY 文件。
 
-本项目是课程设计与实验验证项目。实验中存在的跟踪失败、视觉惯性融合未成功等问题均如实记录，不将未完成的功能描述为已实现。
+## 2. 系统总体架构
 
-## 2. 技术路线
+系统主要由五个功能模块组成：
+
+| 模块 | 主要功能 | 核心技术 |
+|---|---|---|
+| 视频预处理 | 视频抽帧、图像缩放、生成数据清单 | FFmpeg |
+| 相机位姿估计 | 特征提取、特征匹配、相机位姿求解 | COLMAP |
+| 稠密场景重建 | 图像去畸变、深度估计、点云融合 | COLMAP MVS |
+| 三维场景训练 | Gaussian 初始化、迭代优化、场景渲染 | 3D Gaussian Splatting |
+| 模型导出 | 参数整理、PLY 文件生成与校验 | Python、NumPy |
+
+### 系统处理流程
 
 ```text
-手机采集单目视频与 IMU
-          |
-          v
-视频抽帧、图像缩放、IMU 数据整理
-          |
-          v
-       ORB-SLAM3
-          |
-          v
-相机轨迹导出与检查
-          |
-          v
-COLMAP 格式转换与稀疏重建数据准备
-          |
-          v
-3D Gaussian Splatting 训练
-          |
-          v
-PLY 模型导出与渲染结果预览
+             输入室内场景视频
+                    |
+                    v
+              视频预处理
+          抽帧、图像尺寸调整
+                    |
+                    v
+             COLMAP 特征提取
+                    |
+                    v
+             特征匹配与位姿估计
+                    |
+                    v
+              稀疏三维重建
+                    |
+                    v
+             图像去畸变处理
+                    |
+                    v
+              稠密深度估计
+                    |
+                    v
+              稠密点云融合
+                    |
+                    v
+          3D Gaussian Splatting
+               迭代训练
+                    |
+                    v
+             Gaussian 参数导出
+                    |
+                    v
+             标准 PLY 三维模型
 ```
 
-## 3. 实验设备与环境
-
-### 数据采集
-
-- 手机：Redmi K70
-- 采集软件：Open Camera Sensors
-- 视频：1920 × 1080，约 30 FPS
-- IMU：加速度计与陀螺仪数据，采样频率约 423.6 Hz
-- 采集时关闭视频电子防抖（EIS）
-
-### Ubuntu 实验环境
-
-- Ubuntu 虚拟机
-- ORB-SLAM3
-- OpenCV
-- Python 数据预处理脚本
-
-### Windows 3DGS 环境
-
-- NVIDIA GeForce RTX 4070 Laptop GPU（8 GB）
-- Python 3.12.14
-- PyTorch 2.12.1+cu132
-- torchvision 0.27.1+cu132
-- CUDA Toolkit 13.2.51
-- gsplat 1.5.3
-- Visual Studio Build Tools 18.10.2
-
-以上为本次实验使用或记录的环境。其他设备运行时，可能需要根据显卡、CUDA 和依赖版本调整配置。
-
-## 4. 仓库目录
+## 3. 项目目录结构
 
 ```text
-.
-├── README.md
-├── .gitignore
-├── configs/
-│   └── test_01.yaml
-├── docs/
+3DGS_Project/
+│
+├── configs/                    # 相机参数配置
+│   └── redmi_k70.json
+│
+├── docs/                       # 项目文档与实验记录
+│   ├── TUM实验记录.txt
 │   └── 进度记录.md
-├── scripts/
-│   ├── extract_frames.py
-│   ├── prepare_euroc_format.py
-│   ├── prepare_orbslam3_input.py
-│   └── export_colmap.py
-├── 3DGS_Project/
-│   ├── train_3dgs.py
-│   ├── train_3dgs_opt.py
-│   └── export_ply_opt.py
-└── results/
-    └── preview/
-        ├── render_step_1000.png
-        ├── render_step_2000.png
-        ├── render_step_3000.png
-        └── target_step_3000.png
+│
+├── input/                      # 输入视频目录
+│
+├── output/                     # 自动化重建结果
+│
+├── output_test02/              # 手机真实场景实验成果
+│   ├── checkpoint_15000.pt
+│   └── scene_test02_15000.ply
+│
+├── output_tum/                 # TUM 数据集实验成果
+│   ├── checkpoint_15000.pt
+│   ├── scene_tum_15000.ply
+│   ├── scene_tum_15000_corrected.ply
+│   ├── scene_tum_15000_fixed.ply
+│   └── scene_tum_15000_filtered_01.ply
+│
+├── pipeline/                   # 核心处理程序
+│   ├── extract_frames.py       # 视频抽帧
+│   ├── reconstruct.py          # COLMAP 重建
+│   ├── train_3dgs.py           # 3DGS 训练
+│   └── export_ply.py           # PLY 模型导出
+│
+├── results/                    # 实验可视化结果
+│   └── preview/
+│
+├── TUM_freiburg3_test/          # TUM 测试数据及重建结果
+│
+├── validation/                 # 流程验证记录
+│
+├── start.bat                   # Windows 一键启动入口
+├── README.md                   # 项目说明
+└── .gitignore                  # Git 文件管理规则
 ```
 
-说明：
+## 4. 核心技术与实现
 
-- `scripts/`：数据预处理和轨迹转换脚本。
-- `configs/`：实验配置文件。
-- `3DGS_Project/`：3DGS 训练与模型导出源码。
-- `results/preview/`：少量训练过程及最终结果预览图。
-- 原始视频、完整图像数据、IMU 数据、虚拟环境、训练权重和 PLY 大模型未纳入普通 Git 仓库。
+### 4.1 视频预处理
 
-## 5. 已完成的实验
+系统使用 FFmpeg 对输入视频进行解码和抽帧，根据相机配置文件确定图像分辨率及采样频率。
 
-### 5.1 数据采集与预处理
+主要处理内容：
+- 读取 MP4 视频。
+- 按指定采样频率提取视频帧。
+- 根据相机配置调整图像尺寸。
+- 生成图像序列和抽帧信息清单。
 
-完成手机视频和 IMU 数据采集，并完成视频抽帧、图像缩放和数据格式整理。
+核心程序：`pipeline/extract_frames.py`
 
-已记录的数据规模：
+### 4.2 COLMAP 相机位姿估计与三维重建
 
-- 预处理图像：761 帧
-- 图像分辨率：960 × 540
-- 视频帧率：约 30 FPS
-- IMU 采样频率：约 423.6 Hz
+使用 COLMAP 完成从二维图像到三维场景几何信息的恢复。
 
-### 5.2 ORB-SLAM3
+主要步骤：
+1. 提取图像局部特征。
+2. 对图像进行序列特征匹配。
+3. 通过增量式 SfM 求解相机位姿。
+4. 生成稀疏三维点云。
+5. 对图像进行去畸变处理。
+6. 通过多视图立体视觉估计深度图。
+7. 融合深度信息，生成稠密点云。
 
-完成单目视觉 SLAM 运行，并导出相机轨迹。
+核心程序：`pipeline/reconstruct.py`
 
-实验记录：
+### 4.3 3D Gaussian Splatting 场景训练
 
-- `CameraTrajectory.txt`：631 行
-- 唯一时间戳：541 个
-- `KeyFrameTrajectory.txt`：158 行
-- 日志中记录了 92 次 `Fail to track local map!`
-- Atlas 中存在两个地图
+系统采用 3D Gaussian Splatting 对场景进行显式表示。通过 COLMAP 提供的相机位姿和稀疏点云初始化 Gaussian 参数，并使用多视角图像进行迭代优化。
 
-需要注意：541 是唯一时间戳数量，不代表 541 个位姿全部有效。实验中存在跟踪失败和重复时间戳，因此轨迹仍有改进空间。
+主要训练参数：
 
-### 5.3 视觉惯性实验
-
-完成视频与 IMU 数据准备及视觉惯性运行尝试，但本次实验未能成功完成稳定的视觉惯性融合。
-
-相机与 IMU 外参采用近似配置，尚未完成专业标定。因此不能将本次实验描述为已经实现可靠的视觉惯性 SLAM。
-
-### 5.4 COLMAP 数据转换
-
-完成 ORB-SLAM3 相机轨迹到 COLMAP 相机位姿格式的转换脚本。
-
-脚本包含：
-
-- 轨迹时间戳去重与排序
-- 按固定间隔抽取图像
-- 相机位姿坐标变换
-- 四元数格式转换
-- 图像文件存在性检查
-- 输出 `cameras.txt` 和 `images.txt`
-
-位姿修正数据集 `test_02_dataset_pose_fixed` 包含 91 张图像，960 × 540。该脚本不生成 `points3D.txt`，因此它不是完整的 COLMAP 稀疏模型。
-
-实际 3DGS 训练使用的是另行准备的 `colmap_work/triangulated` 稀疏模型，不能将两者混为一谈。
-
-### 5.5 3D Gaussian Splatting
-
-完成优化版 3DGS 训练程序运行，训练迭代次数为 3000。
-
-已记录结果：
-
-| 指标 | 实验结果 |
+| 参数 | 设置 |
 |---|---:|
-| 训练迭代次数 | 3000 |
-| 最终训练高斯数量 | 561,271 |
-| PLY 导出高斯数量 | 561,270 |
-| PLY 文件大小 | 约 132.75 MB |
-| 初始训练 Loss | 约 0.4233 |
-| 最终训练 Loss | 约 0.1214 |
-| 训练过程最低 Loss | 约 0.0724 |
+| 训练迭代次数 | 15000 |
+| 图像缩放比例 | 0.5 |
+| 球谐函数阶数 | 3 |
+| 训练框架 | PyTorch |
+| Gaussian 光栅化 | gsplat |
+| GPU 加速 | CUDA |
 
-PLY 导出时过滤了一个尺度异常的高斯点。
+训练过程中对 Gaussian 的位置、尺度、旋转、不透明度和颜色参数进行优化，获得场景的三维表示。
 
-训练损失由 L1 与 SSIM 损失组合构成。上述 Loss 是训练过程记录，不等同于独立测试集上的图像质量评价指标。本项目没有计算 PSNR、独立测试集 SSIM 等定量重建质量指标。
+核心程序：`pipeline/train_3dgs.py`
 
-仓库中提供了部分渲染预览和目标图像，完整训练权重与 PLY 文件保留在本地。
+### 4.4 PLY 模型导出
 
-## 6. 运行与复现说明
+训练结束后，系统将 checkpoint 中的 Gaussian 参数转换为标准 PLY 文件，保存 Gaussian 的空间位置、颜色、尺度、旋转及不透明度等属性。
 
-本仓库主要提供源代码、配置示例、实验记录和少量结果预览，并未包含完整原始数据及训练模型，因此不能仅通过克隆仓库直接复现全部实验。
+核心程序：`pipeline/export_ply.py`
 
-建议按以下顺序准备：
+导出的 PLY 文件可用于支持 3D Gaussian Splatting 格式的三维查看工具进行加载和可视化。
 
-1. 准备手机采集的视频和 IMU 数据。
-2. 根据实际数据路径运行 `scripts/` 中的数据预处理脚本。
-3. 安装并配置 ORB-SLAM3，准备相机和 IMU 参数。
-4. 运行 ORB-SLAM3 并导出轨迹。
-5. 根据实际图像目录和轨迹文件调整 `scripts/export_colmap.py` 中的路径及相机参数。
-6. 准备完整 COLMAP 稀疏模型。
-7. 检查并修改 `3DGS_Project/train_3dgs_opt.py` 中的数据集目录、模型目录和输出目录。
-8. 配置兼容的 Python、PyTorch、CUDA 和 gsplat 环境后进行训练。
-9. 根据训练输出路径调整 `3DGS_Project/export_ply_opt.py`，导出 PLY 模型。
+## 5. 实验与结果
 
-注意：
+项目使用手机真实室内场景数据和 TUM Freiburg3 公开数据集开展实验，验证系统在不同数据来源下的三维重建与场景表示能力。
 
-- 当前部分脚本使用实验机器上的绝对路径，换用其他电脑时必须修改。
-- `configs/test_01.yaml` 是仓库中的配置文件示例，不应直接认定为所有实验的实际运行配置。
-- 实际测试使用的相机内参记录为 fx=500、fy=500、cx=480、cy=270，图像尺寸为 960 × 540。配置文件与实际运行配置可能存在差异，复现实验前应核对。
-- 相机与 IMU 外参需要根据实际设备重新标定，不能直接将近似值作为通用参数。
+### 5.1 手机真实场景实验
 
-## 7. 当前限制与后续改进
+实验数据由 Redmi K70 手机采集，使用 Open Camera Sensors 记录视频及传感器数据，并完成相机标定。
 
-1. 改进 ORB-SLAM3 跟踪稳定性，分析跟踪失败原因。
-2. 完成相机与 IMU 的准确外参标定，重新验证视觉惯性融合。
-3. 完善 COLMAP 位姿与稀疏点云数据的一致性检查。
-4. 将 3DGS 脚本中的绝对路径改为可配置路径。
-5. 使用独立测试数据计算 PSNR、SSIM 等评价指标。
-6. 在兼容的 3DGS 查看器中检查最终 PLY 模型，并补充可复现的可视化结果。
+| 实验项目 | 实验结果 |
+|---|---:|
+| 原始视频分辨率 | 1080 × 1920 |
+| 重建图像数量 | 761 |
+| 重建图像分辨率 | 540 × 960 |
+| 注册图像数量 | 761 |
+| COLMAP 稀疏点云数量 | 19060 |
+| 平均重投影误差 | 约 1.20 px |
+| COLMAP 稠密点云数量 | 3018238 |
+| 3DGS 训练迭代次数 | 15000 |
+| 最终 Gaussian 数量 | 2404629 |
 
-## 8. 文件与数据管理
+主要成果文件：
 
-为控制仓库体积，普通 Git 仓库不包含以下内容：
+- `output_test02/checkpoint_15000.pt`
+- `output_test02/scene_test02_15000.ply`
 
-- 原始视频和完整数据集
-- Python 虚拟环境
-- CUDA、PyTorch 等安装包
-- 训练权重文件
-- 大型 PLY 模型
-- 临时日志、缓存和备份文件
+### 5.2 TUM 公开数据集实验
 
-这些文件保留在实验设备本地。需要完整复现实验时，应另外准备原始数据、COLMAP 稀疏模型和训练依赖。
+采用 TUM Freiburg3 Long Office Household 数据开展对比实验，对公开数据集进行图像处理、相机位姿估计、稠密重建和 3DGS 训练。
 
-## 9. 项目状态
+| 实验项目 | 实验结果 |
+|---|---:|
+| 输入图像数量 | 647 |
+| COLMAP 稀疏点云数量 | 57562 |
+| 稠密点云数量 | 2967070 |
+| 3DGS 训练迭代次数 | 15000 |
+| Gaussian 数量 | 826427 |
 
-本项目已完成手机多模态传感器数据采集与预处理、单目视觉 SLAM 实验、EuRoC 格式转换脚本开发、COLMAP 数据准备、优化版 3DGS 训练及 PLY 三维模型导出等工作，初步实现了从数据采集到三维重建的完整处理流程。
+主要成果文件：
 
-目前，项目在视觉惯性融合、SLAM 轨迹稳定性以及三维重建定量评价等方面仍存在一定不足，后续可进一步优化传感器标定、轨迹质量和重建效果评价方法。
+- `output_tum/checkpoint_15000.pt`
+- `output_tum/scene_tum_15000.ply`
+- `output_tum/scene_tum_15000_corrected.ply`
+- `output_tum/scene_tum_15000_filtered_01.ply`
 
-项目当前成果以仓库中的源代码、实验记录和实际重建预览图片为准。
+### 5.3 实验成果
+
+项目形成了从视频输入、相机位姿估计、稠密点云重建到 Gaussian 场景训练和模型导出的完整处理链路，并在手机采集数据和公开数据集上完成实验。
+
+## 6. 运行环境
+
+项目采用 Windows 平台开发与运行。
+
+| 环境 | 版本或配置 |
+|---|---|
+| 操作系统 | Windows 11 |
+| Python | 3.12 |
+| PyTorch | 2.12.1 + CUDA 13.2 |
+| CUDA Toolkit | 13.2 |
+| gsplat | 1.5.3 |
+| COLMAP | 3.11.1 |
+| GPU | NVIDIA GeForce RTX 4070 Laptop GPU |
+| 编译工具 | Visual Studio Build Tools |
+| 视频处理 | imageio-ffmpeg |
+
+项目使用独立 Python 虚拟环境管理依赖，GPU 训练通过 CUDA 加速。
+
+## 7. 一键运行方法
+
+### 第一步：准备输入视频
+
+将需要重建的 MP4 视频放入项目根目录下的 `input` 文件夹。
+
+```text
+3DGS_Project/
+└── input/
+    └── indoor_scene.mp4
+```
+
+每次运行放入一个 MP4 文件。
+
+### 第二步：检查相机配置
+
+相机参数配置文件位于：
+
+```text
+configs/redmi_k70.json
+```
+
+对于使用 Redmi K70 采集的视频，可使用项目提供的相机配置。使用其他相机时，应根据对应相机的标定结果更新配置参数。
+
+### 第三步：启动系统
+
+双击项目根目录下的：
+
+```text
+start.bat
+```
+
+系统将自动执行：
+1. 初始化 Python、Visual Studio 和 CUDA 环境。
+2. 检查 gsplat CUDA 扩展。
+3. 调用 COLMAP 完成稀疏及稠密重建。
+4. 调用 3DGS 训练程序进行场景优化。
+5. 导出标准 PLY 三维模型。
+
+### 第四步：查看重建结果
+
+任务完成后，结果保存在：
+
+```text
+output/
+└── 视频名称_运行时间/
+    ├── reconstruction/
+    │   ├── frames/
+    │   └── dense/
+    │       └── fused.ply
+    │
+    ├── training/
+    │   └── checkpoint_15000.pt
+    │
+    └── scene_15000.ply
+```
+
+其中：
+- `scene_15000.ply`：最终 3D Gaussian Splatting 模型。
+- `fused.ply`：COLMAP 稠密点云。
+- `checkpoint_15000.pt`：3DGS 训练检查点。
+
+可将 PLY 文件导入兼容的三维可视化工具查看场景。
+
+## 8. 项目特色与总结
+
+本项目围绕室内场景三维重建任务，完成了多阶段算法整合与自动化系统设计。
+
+主要特色如下：
+
+1. **完整的三维重建流程**：将视频预处理、SfM、MVS 和 3DGS 整合为统一处理链路。
+2. **真实数据与公开数据结合**：使用手机采集的室内场景数据和 TUM 公开数据集开展实验。
+3. **GPU 加速训练**：利用 PyTorch、CUDA 和 gsplat 完成 Gaussian 场景优化。
+4. **模块化程序设计**：将抽帧、重建、训练、导出拆分为独立模块，便于维护与扩展。
+5. **自动化运行**：通过 Windows 批处理入口简化操作流程，降低使用门槛。
+6. **标准化成果输出**：同时保留训练检查点、稠密点云和 Gaussian PLY 模型，便于实验分析与结果展示。
+
+项目实现了从普通视频输入到三维场景模型输出的自动化处理，为室内场景数字化、三维可视化和多视角场景重建提供了一套可运行的技术方案。
+
+---
+
+**项目名称：** 多模态室内三维重建系统
+
+**核心技术：** COLMAP、3D Gaussian Splatting、PyTorch、CUDA、gsplat
+
+**运行平台：** Windows 11
+
+**项目类型：** 多模态传感技术课程设计

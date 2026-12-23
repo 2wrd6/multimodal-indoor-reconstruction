@@ -1,0 +1,19 @@
+{
+  "name": "Redmi K70",
+  "model": "FULL_OPENCV",
+  "width": 540,
+  "height": 960,
+  "fx": 685.21165,
+  "fy": 683.62195,
+  "cx": 276.5196,
+  "cy": 475.1909,
+  "distortion": {
+    "k1": 0.0322795,
+    "k2": 0.4008112,
+    "p1": 0.0002198,
+    "p2": 0.0005196,
+    "k3": -1.3634074
+  },
+  "source": "Redmi K70 original calibration scaled from 1080x1920 to 540x960",
+  "extract_fps": 10
+}

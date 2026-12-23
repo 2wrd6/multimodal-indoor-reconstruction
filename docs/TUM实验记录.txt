@@ -1,0 +1,44 @@
+﻿多模态室内三维重建实验记录
+==========================
+
+一、数据集
+数据集：TUM RGB-D Freiburg3 Long Office Household
+输入图像：647 张 PNG
+图像分辨率：640 × 480（原始图像）
+训练分辨率：320 × 240
+
+二、COLMAP 稀疏重建
+注册图像：647 / 647
+稀疏三维点：57562
+观测数量：639396
+平均 Track Length：11.108
+平均重投影误差：0.746735 px
+
+三、稠密重建
+方法：PatchMatch Stereo + Stereo Fusion
+稠密点云：dense_tum_fused.ply
+融合点数量：2967070
+点云文件大小：76.4 MB
+
+四、3D Gaussian Splatting
+训练脚本：train_3dgs_tum.py
+训练迭代：15000
+SH Degree：3
+最终高斯数量：826427
+训练耗时：471 秒
+峰值显存：2.711 GB
+最终模型：scene_tum_15000_corrected.ply
+模型大小：195.46 MB
+
+五、实验说明
+本实验已完成 RGB 图像到 COLMAP 稀疏重建、
+稠密点云融合和 3DGS 场景训练及模型导出。
+TUM 数据集的 accelerometer.txt 不足以支持完整
+IMU 融合实验，因此本实验不能作为 RGB-IMU
+融合已经完成的证明。
+
+六、待完善内容
+1. 定量图像质量评价。
+2. RGB-IMU 融合实验。
+3. GitHub 仓库整理。
+4. 课程设计报告与答辩材料。

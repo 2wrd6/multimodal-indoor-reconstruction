@@ -1,58 +1,49 @@
-# Python 虚拟环境
+﻿# Python environments and cache
 .venv/
 venv/
 __pycache__/
-*.pyc
+*.py[cod]
 
-# 大文件：原始数据、图像序列、模型、训练输出（方案要求不提交）
-*.mp4
-*.avi
-*.mov
-raw_data/
-dataset/
-gaussian_results/
-*.ply
+# Local datasets and reconstruction workspaces
+/TUM_freiburg3_test/
+/colmap_test_02/
+/raw_data/
+/dataset/
+/gaussian_results/
+
+# Local training outputs and backups
+/output/
+/output_opt/
+/output_tum/
+/final_backup/
+*.pt
 *.pth
 *.ckpt
-
-# 临时日志与缓存
-*.log
-tmp/
-.cache/
-
-# 系统文件
-.DS_Store
-Thumbs.db
-
-# 模型、数据和实验产物
-*.pt
+*.ply
 *.bin
 *.db
 *.backup
 *.bak
-*.log
 
-# 敏感文件
+# Raw media
+*.mp4
+*.avi
+*.mov
+
+# Logs and caches
+*.log
+tmp/
+.cache/
+
+# Secrets and local configuration
 密钥.txt
 .env
+.env.*
 
-# Python 缓存
-*.pyc
-__pycache__/
+# Operating system files
+.DS_Store
+Thumbs.db
 
-# Windows 3DGS generated files
-.venv/
-__pycache__/
-output/
-output_opt/
-*.pt
-*.pth
-*.ply
-*.bak
-*.backup
-
-# Keep original Windows scripts outside the GitHub project folder
-/train_3dgs.py
-/train_3dgs_opt.py
-/export_ply_opt.py
-/train_3dgs_v1_backup.py
+/output_test02/
+/validation/
+README_before_final.md
