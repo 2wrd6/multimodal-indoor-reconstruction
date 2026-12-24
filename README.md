@@ -1,4 +1,52 @@
-﻿# 多模态室内三维重建系统
+# 多模态室内三维重建系统
+
+<!-- PROJECT_SHOWCASE -->
+
+## 项目成果展示
+
+本项目使用 Redmi K70 实拍室内视频开展三维重建实验，并通过 COLMAP 与 3D Gaussian Splatting 完成场景重建。
+
+### 1. 三维重建场景
+
+<p align="center">
+  <img src="results/preview/phone_3dgs_3dview.png" width="95%" alt="Redmi K70 室内场景 3DGS 三维重建结果">
+</p>
+
+<p align="center"><em>基于手机实拍数据生成的 3D Gaussian Splatting 场景，在 SuperSplat 中可视化。</em></p>
+
+### 2. 真实图像与训练视角渲染对比
+
+<table>
+  <tr>
+    <td align="center"><b>真实参考图像</b></td>
+    <td align="center"><b>3DGS 渲染结果</b></td>
+  </tr>
+  <tr>
+    <td><img src="results/preview/phone_reference.png" width="100%" alt="真实参考图像"></td>
+    <td><img src="results/preview/phone_3dgs_final.png" width="100%" alt="15000 次迭代后的 3DGS 渲染结果"></td>
+  </tr>
+</table>
+
+### 3. 手机实拍数据采集
+
+<p align="center">
+  <img src="results/test_02_contact_sheet_20261210.jpg" width="95%" alt="手机实拍室内场景图像采样总览">
+</p>
+
+### 4. Redmi K70 实验指标
+
+| 实验项目 | 实验结果 |
+|---|---:|
+| 输入图像 | 761 张 |
+| COLMAP 注册图像 | 761 张 |
+| 稀疏点云 | 19,060 点 |
+| 平均重投影误差 | 约 1.20 px |
+| 稠密点云 | 3,018,238 点 |
+| 3DGS 训练迭代 | 15,000 次 |
+| Gaussian 数量 | 2,404,629 |
+
+---
+
 ## 基于 COLMAP 与 3D Gaussian Splatting 的室内场景重建
 
 ## 1. 项目简介
